@@ -72,8 +72,8 @@ Semua dipanggil dari `lib/analyze.ts` dan berjalan di browser. Tidak ada yang di
    `normalize()`, misalnya "slmt" menjadi "selamat". Tanda tetap menunjuk ke tulisan aslinya.
 2. **Setiap aturan di `RULES` dicocokkan** dengan regex-nya. Aturan punya `id`, `label`, `why` (alasan yang ditampilkan),
    `tip` (langkah aman), dan `weight` 1 sampai 3.
-3. **Kalimat peringatan tidak dihitung.** Kalau 16 karakter sebelum kecocokan berisi "jangan", "tidak", "tidak pernah",
-   "tidak akan", "bukan", "tanpa", atau "never", kecocokan dilewati. Jadi "jangan berikan OTP ke siapa pun" tidak dianggap meminta OTP.
+3. **Kalimat peringatan tidak dihitung.** Kalau 16 karakter sebelum kecocokan berisi "jangan", "tidak pernah", "bukan",
+   atau "never", kecocokan dilewati. Jadi "jangan berikan OTP ke siapa pun" tidak dianggap meminta OTP.
 4. **Konteks dari pengguna ikut dihitung.** Pilihan seperti "Pengirimnya tidak kukenal" (`CONTEXT`) menyalakan aturan
    yang sama walau teksnya tidak cocok, dan tidak pernah dihitung dua kali.
 5. **Setiap tautan diperiksa** oleh `checkLink()`:

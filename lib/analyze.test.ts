@@ -35,6 +35,10 @@ test("service messages are not read as requests or threats", () => {
     ["Rahasiakan ini dari keluargamu", "rahasia"],
     ["Kasus kamu akan diproses hukum", "ancam"],
     ["Bayar biaya admin dulu supaya cair", "bayar"],
+    ["Kalau tidak kirim kode OTP sekarang, akun kamu hangus", "kode"],
+    ["Kami tidak meminta PIN, tapi kirim kode yang masuk ke HP kamu", "kode"],
+    ["Kalau kamu tidak transfer dulu, paket dikembalikan", "bayar"],
+    ["Tanpa bayar pajak hadiah tidak cair", "bayar"],
   ]) assert.ok(ids(text).includes(id), text);
   assert.equal(checkLink("http://bit.ly/abc").weight, 2);
 });

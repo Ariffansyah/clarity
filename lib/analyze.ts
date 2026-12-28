@@ -21,7 +21,7 @@ export const RULES: Rule[] = [
     why: "OTP, PIN, dan password adalah kunci akunmu. Bank, e-commerce, dan kurir resmi tidak pernah memintanya lewat chat atau telepon.",
     tip: "Jangan bagikan kode apa pun. Kalau sudah terlanjur, ganti password dan hubungi layanan resminya sekarang.",
     weight: 3,
-    re: /\b(?:kirim(?:kan)?|berikan|(?<!terima\s)kasih(?:kan)?|bagikan|sebutkan|infokan|share|bacakan|meminta|minta|fotokan|screenshot|ss)\b[^.!?\n]{0,40}?\b(?:kode|otp|pin|password|kata\s*sandi)\b|\b(?:kode\s+otp|otp|kode\s+verifikasi)\b[^.!?\n]{0,30}?\b(?:ke|kepada)\s+(?:kami|saya|admin|petugas|cs|operator)\b/gi,
+    re: /\b(?:kirim(?:kan)?|berikan|(?<!terima\s)kasih(?:kan)?|bagikan|sebutkan|infokan|share|bacakan|(?<!\btidak\s+(?:akan\s+)?)(?:me)?minta|fotokan|screenshot|ss)\b[^.!?\n]{0,40}?\b(?:kode|otp|pin|password|kata\s*sandi)\b|\b(?:kode\s+otp|otp|kode\s+verifikasi)\b[^.!?\n]{0,30}?\b(?:ke|kepada)\s+(?:kami|saya|admin|petugas|cs|operator)\b/gi,
   },
   {
     id: "bayar",
@@ -29,7 +29,7 @@ export const RULES: Rule[] = [
     why: "Hadiah asli tidak perlu ditebus, lowongan asli tidak memungut biaya, dan pinjaman resmi tidak minta transfer sebelum dana cair.",
     tip: "Jangan transfer apa pun. Pihak yang sah tidak meminta uang di depan untuk hadiah, pekerjaan, atau pinjaman.",
     weight: 3,
-    re: /\bbiaya\s+(?:admin(?:istrasi)?|pendaftaran|registrasi|aktivasi|pengiriman|ongkir|pajak|penarikan|pencairan|asuransi|materai|verifikasi)\b|\buang\s+(?:jaminan|muka|pendaftaran)\b|\bdeposit\b|\btransfer\s+(?:dulu|terlebih\s+dahulu|sebesar|sekarang|ke\s+rekening)\b|\b(?:bayar|tebus)\s+(?:dulu|ongkir|pajak|biaya)\b|\bpajak\s+hadiah\b|\btf\s+dulu\b/gi,
+    re: /(?<!\btanpa\s+)\bbiaya\s+(?:admin(?:istrasi)?|pendaftaran|registrasi|aktivasi|pengiriman|ongkir|pajak|penarikan|pencairan|asuransi|materai|verifikasi)\b|\buang\s+(?:jaminan|muka|pendaftaran)\b|(?<!\btanpa\s+)\bdeposit\b|\btransfer\s+(?:dulu|terlebih\s+dahulu|sebesar|sekarang|ke\s+rekening)\b|\b(?:bayar|tebus)\s+(?:dulu|ongkir|pajak|biaya)\b|\bpajak\s+hadiah\b|\btf\s+dulu\b/gi,
   },
   {
     id: "hadiah",
@@ -228,8 +228,9 @@ const WORD_FLAG = {
 const LIKELY = 5;
 const MAX_WORDS = 5;
 
-// A request preceded by "jangan", "tidak akan" or "tanpa" is a warning or a denial, not a request.
-const NEGATED = /\b(?:jangan|tidak(?:\s+(?:pernah|akan))?|bukan|tanpa|never)\s+$/i;
+// A request preceded by "jangan" or "tidak pernah" is a warning, not a request.
+// Plain "tidak" and "tanpa" are left out: "kalau tidak kirim kode, akun hangus" is a threat.
+const NEGATED = /(?:jangan|tidak\s+pernah|bukan|never)\s+$/i;
 
 const URL_RE =
   /\b(?:https?:\/\/|www\.)[^\s<>"']+|\b(?:[a-z0-9-]+\.)+(?:com|id|net|org|xyz|top|click|me|ly|link|site|online|info|biz|shop|vip|icu|live|app|io|cc|tk|ml|ga|cf|gq|lol|rest|buzz|cyou|monster|sbs|cfd)\b(?:\/[^\s<>"']*)?/gi;
