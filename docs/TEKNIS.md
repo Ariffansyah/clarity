@@ -72,8 +72,8 @@ Semua dipanggil dari `lib/analyze.ts` dan berjalan di browser. Tidak ada yang di
    `normalize()`, misalnya "slmt" menjadi "selamat". Tanda tetap menunjuk ke tulisan aslinya.
 2. **Setiap aturan di `RULES` dicocokkan** dengan regex-nya. Aturan punya `id`, `label`, `why` (alasan yang ditampilkan),
    `tip` (langkah aman), dan `weight` 1 sampai 3.
-3. **Kalimat peringatan tidak dihitung.** Kalau 16 karakter sebelum kecocokan berisi "jangan", "tidak pernah", "bukan",
-   atau "never", kecocokan dilewati. Jadi "jangan berikan OTP ke siapa pun" tidak dianggap meminta OTP.
+3. **Kalimat peringatan tidak dihitung.** Kalau 16 karakter sebelum kecocokan berisi "jangan", "tidak", "tidak pernah",
+   "tidak akan", "bukan", "tanpa", atau "never", kecocokan dilewati. Jadi "jangan berikan OTP ke siapa pun" tidak dianggap meminta OTP.
 4. **Konteks dari pengguna ikut dihitung.** Pilihan seperti "Pengirimnya tidak kukenal" (`CONTEXT`) menyalakan aturan
    yang sama walau teksnya tidak cocok, dan tidak pernah dihitung dua kali.
 5. **Setiap tautan diperiksa** oleh `checkLink()`:
@@ -82,11 +82,11 @@ Semua dipanggil dari `lib/analyze.ts` dan berjalan di browser. Tidak ada yang di
    | --- | --- |
    | Angka IP sebagai alamat, punycode (`xn--`), nama merek di domain yang bukan domain resminya, file `.apk` | 3 |
    | Tautan pendek (bit.ly, s.id, dan lainnya), akhiran domain murah (.xyz, .top, dan lainnya), situs gratisan (blogspot dan lainnya), tanda `@` di alamat | 2 |
-   | Dua tanda hubung atau lebih, tanpa `https` | 1 |
+   | Dua tanda hubung atau lebih, tanpa `https` (tautan pendek tidak dihitung lagi) | 1 |
 
    Bobot tautan dibatasi 3. Daftar merek resmi ada di `BRANDS` (bank, e-commerce, e-wallet, kurir, lembaga pemerintah).
-6. **Kata di pesan dibandingkan** dengan 1.143 SMS berlabel oleh `classify()`. Hasilnya menjadi satu tanda, "Kata-katanya
-   mirip pesan penipuan": bobot 3 jika log peluangnya di atas 2, bobot 1 jika di atas 0. Angka dan tautan tidak ikut
+6. **Kata di pesan dibandingkan** dengan 2.053 SMS berlabel dari dua set data oleh `classify()`. Hasilnya menjadi satu tanda, "Kata-katanya
+   mirip pesan penipuan": bobot 3 jika log peluangnya di atas 5, bobot 1 jika di atas 0. Angka dan tautan tidak ikut
    dibandingkan, karena data pribadi di set data itu hanya dihapus dari pesan normal, sehingga nomor telepon apa pun akan
    dianggap ciri penipuan.
 7. **Skor** adalah jumlah bobot semua tanda, lalu diubah jadi tingkat:
@@ -210,7 +210,7 @@ menghormati pengaturan `prefers-reduced-motion`.
 ## Pengujian
 
 ```bash
-pnpm test   # 20 uji, berjalan di Node 22.18+ tanpa langkah build
+pnpm test   # 21 uji, berjalan di Node 22.18+ tanpa langkah build
 pnpm lint
 pnpm build
 ```

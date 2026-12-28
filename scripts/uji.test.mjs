@@ -21,6 +21,7 @@ test("data kedua dengan dua penilai, dan baris cacat ditolak", () => {
     { teks: 'a, "b"\nc', penilai: [1, 0], label: 1 },
     { teks: "halo", penilai: [0, 0], label: 0 },
   ]);
+  assert.equal(bacaKedua(`${judul}promo,2,2,2\n`)[0].label, 2);
   assert.throws(() => bacaKedua(`${judul}halo,0,0,0\nlabel kosong,1,,1\n`), /label kosong/);
 });
 
@@ -28,6 +29,8 @@ test("kappa Cohen dari tabel 20/5/10/15", () => {
   const ulang = (n, p) => Array.from({ length: n }, () => p);
   dekat(kappa([...ulang(20, [1, 1]), ...ulang(5, [1, 0]), ...ulang(10, [0, 1]), ...ulang(15, [0, 0])]), 0.4, 1e-12);
   assert.equal(kappa([[1, 1], [0, 0]]), 1);
+  // Tiga label: sama 3/4, kebetulan (2*1 + 1*1 + 1*2)/16.
+  dekat(kappa([[0, 0], [0, 2], [1, 1], [2, 2]]), (3 / 4 - 5 / 16) / (1 - 5 / 16), 1e-12);
 });
 
 test("Wilson cocok dengan contoh 81/263 dari Newcombe (1998)", () => {

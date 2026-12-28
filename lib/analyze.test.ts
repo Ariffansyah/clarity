@@ -21,6 +21,24 @@ test("a real OTP warning is not read as a request", () => {
   assert.ok(ids("Tolong kirimkan kode OTP yang masuk ya").includes("kode"));
 });
 
+test("service messages are not read as requests or threats", () => {
+  for (const [text, id] of [
+    ["Terima kasih, kode voucher kamu sudah dipakai", "kode"],
+    ["Kami TIDAK AKAN meminta kode verifikasi kamu", "kode"],
+    ["Abaikan jika kamu tidak meminta kode ini", "kode"],
+    ["RAHASIAKAN token kamu", "rahasia"],
+    ["Penarikan dana kamu akan diproses oleh bank", "ancam"],
+    ["Isi saldo tanpa biaya admin", "bayar"],
+  ]) assert.ok(!ids(text).includes(id), text);
+  for (const [text, id] of [
+    ["Kasih kode yang masuk ke HP kamu ya", "kode"],
+    ["Rahasiakan ini dari keluargamu", "rahasia"],
+    ["Kasus kamu akan diproses hukum", "ancam"],
+    ["Bayar biaya admin dulu supaya cair", "bayar"],
+  ]) assert.ok(ids(text).includes(id), text);
+  assert.equal(checkLink("http://bit.ly/abc").weight, 2);
+});
+
 test("context chips count without text, and never twice", () => {
   assert.equal(analyze("", ["kode"]).score, 3);
   assert.equal(analyze("kirim kode OTP-nya", ["kode"]).score, 3);

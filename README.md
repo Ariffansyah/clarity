@@ -87,13 +87,13 @@ Tempat melihat tiap aspek di Juknis:
 | Fungsionalitas | Tujuh halaman di tabel [Fitur](#fitur), semua bisa dibuka langsung lewat alamatnya. Tanpa kunci AI atau tanpa WebGL, fitur lain tetap jalan. |
 | Kesesuaian studi kasus | [Kenapa ini menjawab studi kasus](#kenapa-ini-menjawab-studi-kasus): Recognize, Learn, Act, ditambah Understand dan Prevent. |
 | UI/UX | Lihat [Tampilan](#tampilan). Bisa dipakai dari HP sampai desktop, tema terang dan gelap mengikuti sistem, animasi berkurang kalau `prefers-reduced-motion` aktif, dan setiap hasil diberi alasan, bukan sekadar skor. |
-| Kualitas kode | Konten dipisah dari tampilan di `lib/`, 16 uji unit (`pnpm test`), tanpa dependensi selain Next.js, React, dan three.js. Struktur dan cara menambah konten ada di [dokumentasi teknis](docs/TEKNIS.md). |
+| Kualitas kode | Konten dipisah dari tampilan di `lib/`, 21 uji unit (`pnpm test`), tanpa dependensi selain Next.js, React, dan three.js. Struktur dan cara menambah konten ada di [dokumentasi teknis](docs/TEKNIS.md). |
 | Dokumentasi | README ini dan [docs/TEKNIS.md](docs/TEKNIS.md): arsitektur, cara penilaian pesan, kontrak API, keamanan, pengujian, dan keputusan desain. |
 
 ## Cara kerja dan batasannya
 
 - Penilaian memakai aturan (regex dan pengecekan alamat) di `lib/analyze.ts`. Setiap aturan punya alasan yang ditampilkan ke pengguna.
-- Kata di pesan juga dibandingkan dengan 1.143 SMS berlabel memakai Naive Bayes (`lib/bayes.ts`). Kata yang berpengaruh ikut ditandai.
+- Kata di pesan juga dibandingkan dengan 2.053 SMS berlabel memakai Naive Bayes (`lib/bayes.ts`). Kata yang berpengaruh ikut ditandai.
 - Hasil **bukan bukti**. "Belum ada pola yang cocok" tidak berarti aman, dan aplikasi menyatakannya di layar.
 - Kedua pemeriksaan itu berjalan di browser dan tidak mengirim apa pun.
 - Fitur AI (Tanya AI dan Simulasi) mengirim teks ke [Groq](https://groq.com) **hanya setelah pengguna menekan tombol**, dan ini dijelaskan di layar. Nomor, angka panjang, dan email disamarkan di browser lalu disamarkan ulang di server (`lib/ai.ts`). Clarity tidak menyimpan teks atau percakapan.
@@ -112,6 +112,7 @@ Tempat melihat tiap aspek di Juknis:
 | [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans), [Kalam](https://fonts.google.com/specimen/Kalam) | Huruf utama dan tulisan tangan | SIL OFL |
 | [Groq API](https://groq.com), model `openai/gpt-oss-120b` | Pendapat kedua AI dan pemeran penipu di Simulasi | Layanan pihak ketiga |
 | [Set data SMS Rahmi & Wibisono (2016)](https://bit.ly/yw_sms_spam_indonesia) | Bobot kata di `lib/weights.ts`, turunan dari set data ini | CC BY-SA 4.0 |
+| [Set data SMS Theodorus dkk. (2021)](https://github.com/agustinustheo/indonesian-sms-spam-filtering) | Bobot kata di `lib/weights.ts`, turunan dari set data ini | CC BY-SA 4.0 |
 
 ## Dokumentasi teknis
 
@@ -130,7 +131,7 @@ cp .env.example .env.local
 ```bash
 pnpm install
 pnpm dev     # http://localhost:3000
-pnpm test    # 20 uji unit: aturan pendeteksi, peta, tata letak meja
+pnpm test    # 21 uji unit: aturan pendeteksi, peta, tata letak meja
 pnpm lint
 pnpm build && pnpm start   # versi produksi di http://localhost:3000
 ```

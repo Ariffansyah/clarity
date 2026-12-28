@@ -1,19 +1,20 @@
 // Pakai: node --no-warnings --experimental-transform-types scripts/uji.mjs <dataset_sms_spam_v1.csv atau data kedua>
-// Data kedua berupa CSV dengan judul kolom teks,penilai1,penilai2,label. Nilainya 1 untuk penipuan dan 0 untuk normal.
-// Memakai GROQ_API_KEY1 sampai GROQ_API_KEY9 jika ada, selain GROQ_API_KEY di .env.local.
+// Data kedua berupa CSV dengan judul kolom teks,penilai1,penilai2,label. Nilainya 0 untuk normal, 1 untuk penipuan, dan 2 untuk promosi.
+// Memakai GROQ_API_KEY di .env.local.
 // Jalankan ulang untuk melanjutkan. Jawaban disimpan di sebelah berkas data, di hasil-model.jsonl atau hasil-model-kedua.jsonl.
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { analyze as analyze2 } from "../lib/analyze.ts";
+import { analyze as analyze21 } from "../lib/analyze.ts";
 import { analyze } from "./versi1.mjs";
+import { analyze as analyzeLama2 } from "./versi2.mjs";
 
 const Z = 1.959964;
-// Disisakan di akun yang kuncinya juga dipakai aplikasi yang sedang tayang.
+// Disisakan untuk aplikasi yang sedang tayang, karena kuncinya sama.
 const SISA_KUOTA = 20;
-// Jeda per akun. Batasnya 10 permintaan dan 8.000 token per menit, sekitar 830 token per pesan.
+// Batasnya 10 permintaan dan 8.000 token per menit, sekitar 830 token per pesan.
 const JEDA_MS = 7000;
 
 export function bacaCSV(teks) {
@@ -22,7 +23,7 @@ export function bacaCSV(teks) {
 }
 
 export function bacaKedua(teks) {
-  const baris = /^(?:"((?:[^"]|"")*)"|([^",\r\n]+)),([01]),([01]),([01])\r?$/gm;
+  const baris = /^(?:"((?:[^"]|"")*)"|([^",\r\n]+)),([012]),([012]),([012])\r?$/gm;
   const isi = teks.replace(/^\uFEFF?teks,penilai1,penilai2,label\r?\n/, "");
   // Baris yang labelnya kosong atau salah tulis tidak boleh hilang diam-diam.
   const sisa = isi.replace(baris, "").trim();
@@ -32,12 +33,12 @@ export function bacaKedua(teks) {
   }));
 }
 
-// Kappa Cohen untuk dua penilai dan dua label.
+// Kappa Cohen untuk dua penilai.
 export function kappa(pasangan) {
   const n = pasangan.length;
   const sama = pasangan.filter(([a, b]) => a === b).length / n;
-  const [p1, p2] = [0, 1].map((k) => pasangan.filter((p) => p[k] === 1).length / n);
-  const kebetulan = p1 * p2 + (1 - p1) * (1 - p2);
+  const bagian = (penilai, label) => pasangan.filter((p) => p[penilai] === label).length / n;
+  const kebetulan = [0, 1, 2].reduce((s, l) => s + bagian(0, l) * bagian(1, l), 0);
   return (sama - kebetulan) / (1 - kebetulan);
 }
 
@@ -128,20 +129,15 @@ async function tanyaModel(data, berkasHasil, sudah) {
   registerHooks({ resolve: (s, ctx, lanjut) => lanjut(s.startsWith("@/") ? new URL(`${s.slice(2)}.ts`, akar).href : s, ctx) });
   process.loadEnvFile(new URL(".env.local", akar));
 
-  const kunciAplikasi = process.env.GROQ_API_KEY;
-  const kunci = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => process.env[`GROQ_API_KEY${n}`]);
-  const akun = [...new Set([...kunci, kunciAplikasi])].filter(Boolean).map((k, i) => ({
-    nomor: i + 1, kunci: k, cadangan: k === kunciAplikasi ? SISA_KUOTA : 0, sisa: Infinity, gagal: 0, siap: 0,
-  }));
-
   let info = {};
-  let aktif;
+  let sisa = Infinity;
+  let gagal = 0;
   const fetchAsli = globalThis.fetch;
   globalThis.fetch = async (...arg) => {
     const res = await fetchAsli(...arg);
     const isi = await res.clone().json().catch(() => ({}));
     info = { model: isi.model, sidik: isi.system_fingerprint, token: isi.usage?.total_tokens, mentah: isi.choices?.[0]?.message?.content };
-    aktif.sisa = Number(res.headers.get("x-ratelimit-remaining-requests") ?? 0);
+    sisa = Number(res.headers.get("x-ratelimit-remaining-requests") ?? sisa);
     return res;
   };
   const { POST } = await import(new URL("app/api/periksa/route.ts", akar).href);
@@ -151,23 +147,20 @@ async function tanyaModel(data, berkasHasil, sudah) {
   const antrean = data.map((_, i) => i).filter((i) => !sudah.has(i)).sort((a, b) => (acak(a) < acak(b) ? -1 : 1));
 
   for (const i of antrean) {
-    [aktif] = akun.filter((a) => a.sisa > a.cadangan && a.gagal < 3).sort((a, b) => a.siap - b.siap);
-    if (!aktif) break;
-    await new Promise((r) => setTimeout(r, Math.max(0, aktif.siap - Date.now())));
-    aktif.siap = Date.now() + JEDA_MS;
-    process.env.GROQ_API_KEY = aktif.kunci;
+    if (sisa <= SISA_KUOTA || gagal >= 3) break;
+    const mulai = Date.now();
     info = {};
     const res = await POST(new Request("http://lokal/", {
       method: "POST",
-      headers: { "x-forwarded-for": `akun-${aktif.nomor}` },
       body: JSON.stringify({ text: data[i].teks }),
     }));
     const jawaban = await res.json();
-    appendFileSync(berkasHasil, JSON.stringify({ i, sandi: sandi(data[i].teks), waktu: new Date().toISOString(), akun: aktif.nomor, status: res.status, ...info, ...jawaban }) + "\n");
+    appendFileSync(berkasHasil, JSON.stringify({ i, sandi: sandi(data[i].teks), waktu: new Date().toISOString(), status: res.status, ...info, ...jawaban }) + "\n");
     if (res.ok) sudah.set(i, jawaban.level);
-    aktif.gagal = res.ok ? 0 : aktif.gagal + 1;
+    gagal = res.ok ? 0 : gagal + 1;
+    await new Promise((r) => setTimeout(r, Math.max(0, mulai + JEDA_MS - Date.now())));
   }
-  for (const a of akun) console.log(`Akun ${a.nomor}: sisa kuota ${a.sisa}${a.gagal ? `, ${a.gagal} kegagalan terakhir berturut-turut` : ""}`);
+  console.log(`Sisa kuota ${sisa}${gagal ? `, ${gagal} kegagalan terakhir berturut-turut` : ""}`);
 }
 
 async function utama(berkasData) {
@@ -178,7 +171,7 @@ async function utama(berkasData) {
   const perKelas = [0, 1, 2].map((k) => label.filter((l) => l === k).length).join("/");
   if (kedua) {
     const pasangan = data.map((d) => d.penilai);
-    console.log(`Data kedua: ${data.length} pesan (normal/penipuan ${perKelas.slice(0, -2)})`);
+    console.log(`Data kedua: ${data.length} pesan (normal/penipuan/promosi ${perKelas})`);
     console.log(`Kappa Cohen ${kappa(pasangan).toFixed(3).replace(".", ",")}, ${pasangan.filter(([a, b]) => a !== b).length} label berbeda`);
   } else if (perKelas !== "569/335/239") throw new Error(`Jumlah normal/penipuan/promosi ${perKelas}, seharusnya 569/335/239.`);
 
@@ -188,14 +181,29 @@ async function utama(berkasData) {
   cetak("Aturan", uAturan);
   if (!kedua && [uAturan.TP, uAturan.FP, uAturan.FN, uAturan.TN].join("/") !== "138/80/197/728") throw new Error("Hasil aturan berbeda dari naskah. Apakah scripts/versi1.mjs berubah?");
 
-  // Clarity 2 dilatih dan disusun dari data pertama, jadi hanya data kedua yang bisa menguji ketepatannya.
+  // Clarity 2.1 disusun dari data pertama dan data uji tambahan, jadi hanya data kedua yang bisa menguji ketepatannya.
   // Ditetapkan 28 Desember 2026, sebelum data kedua dikumpulkan lengkap: ambang utamanya tingkat 2.
-  const tingkat2 = kedua ? data.map((d) => analyze2(d.teks).level) : [];
+  const tingkat2 = kedua ? data.map((d) => analyze21(d.teks).level) : [];
   const clarity2 = tingkat2.map((t) => t >= 2);
   if (kedua) {
-    cetak("Clarity 2 (tingkat 2+)", ukur(clarity2, label));
-    cetak("Clarity 2 pembanding (tingkat 1+)", ukur(tingkat2.map((t) => t >= 1), label));
-    cetakBanding([["aturan", aturan, "Clarity 2", clarity2]], label);
+    const u = ukur(clarity2, label);
+    cetak("Clarity 2.1 (tingkat 2+)", u);
+    // Target disetujui 28 Desember 2026, sebelum data kedua dikumpulkan lengkap. Promosi dilaporkan terpisah.
+    for (const [nama, k, kelas, tercapai] of [
+      ["penipuan tertangkap, target minimal 80%", u.TP, 1, (p) => p >= 0.8],
+      ["normal salah ditandai, target maksimal 5%", u.FPnormal, 0, (p) => p <= 0.05],
+      ["promosi salah ditandai, tanpa target", u.FPpromo, 2],
+    ]) {
+      const n = label.filter((l) => l === kelas).length;
+      if (!n) continue;
+      const [bawah, atas] = wilson(k, n).map((p) => (100 * p).toFixed(1).replace(".", ","));
+      const putusan = tercapai ? (tercapai(k / n) ? ": TERCAPAI" : ": TIDAK TERCAPAI") : "";
+      console.log(`  ${nama}${putusan} (${k} dari ${n}, ${((100 * k) / n).toFixed(1).replace(".", ",")}%, SK 95% ${bawah}-${atas})`);
+    }
+    cetak("Clarity 2.1 pembanding (tingkat 1+)", ukur(tingkat2.map((t) => t >= 1), label));
+    const sebelum = data.map((d) => analyzeLama2(d.teks).level >= 2);
+    cetak("Clarity 2 sebelum diperbaiki (tingkat 2+)", ukur(sebelum, label));
+    cetakBanding([["aturan", aturan, "Clarity 2.1", clarity2], ["Clarity 2", sebelum, "Clarity 2.1", clarity2]], label);
   }
 
   const berkasHasil = join(dirname(berkasData), kedua ? "hasil-model-kedua.jsonl" : "hasil-model.jsonl");
@@ -227,7 +235,7 @@ async function utama(berkasData) {
     ["model", model, "gabungan 2+", gabungan2],
     ["aturan", aturan, "gabungan 1+", gabungan1],
     ["model", model, "gabungan 1+", gabungan1],
-    ...(kedua ? [["model", model, "Clarity 2", clarity2]] : []),
+    ...(kedua ? [["model", model, "Clarity 2.1", clarity2]] : []),
   ], label);
   const tanggal = (c) => new Date(c.waktu).toLocaleDateString("id-ID", { dateStyle: "long", timeZone: "Asia/Jakarta" });
   console.log(`\nTanggal pengujian: ${tanggal(berhasil[0])} sampai ${tanggal(berhasil.at(-1))}`);

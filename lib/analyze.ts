@@ -21,7 +21,7 @@ export const RULES: Rule[] = [
     why: "OTP, PIN, dan password adalah kunci akunmu. Bank, e-commerce, dan kurir resmi tidak pernah memintanya lewat chat atau telepon.",
     tip: "Jangan bagikan kode apa pun. Kalau sudah terlanjur, ganti password dan hubungi layanan resminya sekarang.",
     weight: 3,
-    re: /\b(?:kirim(?:kan)?|berikan|kasih(?:kan)?|bagikan|sebutkan|infokan|share|bacakan|meminta|minta|fotokan|screenshot|ss)\b[^.!?\n]{0,40}?\b(?:kode|otp|pin|password|kata\s*sandi)\b|\b(?:kode\s+otp|otp|kode\s+verifikasi)\b[^.!?\n]{0,30}?\b(?:ke|kepada)\s+(?:kami|saya|admin|petugas|cs|operator)\b/gi,
+    re: /\b(?:kirim(?:kan)?|berikan|(?<!terima\s)kasih(?:kan)?|bagikan|sebutkan|infokan|share|bacakan|meminta|minta|fotokan|screenshot|ss)\b[^.!?\n]{0,40}?\b(?:kode|otp|pin|password|kata\s*sandi)\b|\b(?:kode\s+otp|otp|kode\s+verifikasi)\b[^.!?\n]{0,30}?\b(?:ke|kepada)\s+(?:kami|saya|admin|petugas|cs|operator)\b/gi,
   },
   {
     id: "bayar",
@@ -166,7 +166,7 @@ export const RULES: Rule[] = [
     why: "Penipu ingin kamu tidak sempat bertanya ke orang lain, karena satu pertanyaan ke teman sering cukup untuk membongkar tipuannya.",
     tip: "Ceritakan ke orang yang kamu percaya sebelum memutuskan apa pun.",
     weight: 2,
-    re: /\bjangan\s+(?:beri\s*tahu|bilang|kasih\s*tahu|cerita)(?:\s+(?:ke|kepada|sama))?\s+(?:siapa|orang|keluarga|ortu)|\brahasiakan\b|\brahasia\s+(?:kita|ya)\b|\bcukup\s+kita\s+berdua\b/gi,
+    re: /\bjangan\s+(?:beri\s*tahu|bilang|kasih\s*tahu|cerita)(?:\s+(?:ke|kepada|sama))?\s+(?:siapa|orang|keluarga|ortu)|\brahasiakan\b(?!\s+(?:kode|token|otp|pin|password|kata\s*sandi)\b)|\brahasia\s+(?:kita|ya)\b|\bcukup\s+kita\s+berdua\b/gi,
   },
   {
     id: "ancam",
@@ -174,7 +174,7 @@ export const RULES: Rule[] = [
     why: "Rasa takut membuat orang bertindak tanpa berpikir. Lembaga resmi memakai surat dan prosedur yang jelas, bukan ancaman lewat chat.",
     tip: "Tenang dulu. Cek status akunmu langsung di aplikasi resminya, bukan lewat tautan di pesan.",
     weight: 2,
-    re: /\bakan\s+(?:diblokir|dinonaktifkan|dihapus|ditutup|dilaporkan|diproses|ditangkap|disebar(?:kan)?|dibekukan)\b|\b(?:diblokir|dibekukan|ditangguhkan)\s+(?:permanen|sementara)\b|\bdiproses\s+(?:secara\s+)?hukum\b|\bdenda\b|\bsebar(?:kan)?\s+(?:foto|video|data)\b|\bpenjara\b/gi,
+    re: /\bakan\s+(?:diblokir|dinonaktifkan|dihapus|ditutup|dilaporkan|ditangkap|disebar(?:kan)?|dibekukan)\b|\b(?:diblokir|dibekukan|ditangguhkan)\s+(?:permanen|sementara)\b|\bdiproses\s+(?:secara\s+)?hukum\b|\bdenda\b|\bsebar(?:kan)?\s+(?:foto|video|data)\b|\bpenjara\b/gi,
   },
   {
     id: "buru",
@@ -220,16 +220,16 @@ const LINK_FLAG = {
 const WORD_FLAG = {
   id: "kata",
   label: "Kata-katanya mirip pesan penipuan",
-  why: "Clarity membandingkan kata di pesan ini dengan 1.143 SMS yang sudah dilabeli. Kata yang ditandai jauh lebih sering muncul di pesan penipuan daripada di pesan biasa.",
+  why: "Clarity membandingkan kata di pesan ini dengan 2.053 SMS yang sudah dilabeli. Kata yang ditandai jauh lebih sering muncul di pesan penipuan daripada di pesan biasa.",
   tip: "Jangan langsung menanggapi. Pastikan dulu lewat nomor atau aplikasi resmi yang kamu cari sendiri.",
 };
 
-// Set on the 2016 SMS only; the 19 newer messages collected by then were not used. Below LIKELY the words alone are only a light sign.
-const LIKELY = 2;
+// Chosen by cross-validation on the two training sets, before the second dataset was tested. Below LIKELY the words alone are only a light sign.
+const LIKELY = 5;
 const MAX_WORDS = 5;
 
-// A request preceded by "jangan" or "tidak pernah" is a warning, not a request.
-const NEGATED = /(?:jangan|tidak\s+pernah|bukan|never)\s+$/i;
+// A request preceded by "jangan", "tidak akan" or "tanpa" is a warning or a denial, not a request.
+const NEGATED = /\b(?:jangan|tidak(?:\s+(?:pernah|akan))?|bukan|tanpa|never)\s+$/i;
 
 const URL_RE =
   /\b(?:https?:\/\/|www\.)[^\s<>"']+|\b(?:[a-z0-9-]+\.)+(?:com|id|net|org|xyz|top|click|me|ly|link|site|online|info|biz|shop|vip|icu|live|app|io|cc|tk|ml|ga|cf|gq|lol|rest|buzz|cyou|monster|sbs|cfd)\b(?:\/[^\s<>"']*)?/gi;
@@ -294,7 +294,8 @@ export function checkLink(raw: string): { report: LinkReport; weight: number } {
   if (/\.apk$/i.test(url.pathname)) note(3, "Mengarah ke file .apk (aplikasi Android), bukan halaman web.");
   if (url.username) note(2, "Ada tanda @ yang bisa menyembunyikan alamat sebenarnya.");
   if ((host.match(/-/g) ?? []).length >= 2) note(1, "Banyak tanda hubung, pola umum di alamat tiruan.");
-  if (/^http:\/\//i.test(raw)) note(1, "Tidak memakai https. Tapi ingat, https pun tidak menjamin situsnya asli.");
+  // Every short link redirects, so plain http there says nothing more about the sender.
+  if (/^http:\/\//i.test(raw) && !SHORTENERS.has(host)) note(1, "Tidak memakai https. Tapi ingat, https pun tidak menjamin situsnya asli.");
 
   return { report: { url: raw, host, issues }, weight: Math.min(3, weight) };
 }
