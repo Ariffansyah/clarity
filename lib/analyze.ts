@@ -230,7 +230,7 @@ const MAX_WORDS = 5;
 
 // A request preceded by "jangan" or "tidak pernah" is a warning, not a request.
 // Plain "tidak" and "tanpa" are left out: "kalau tidak kirim kode, akun hangus" is a threat.
-const NEGATED = /(?:jangan|tidak\s+pernah|bukan|never)\s+$/i;
+const NEGATED = /\b(?:jangan|tidak\s+pernah|bukan|never)\s+$/i;
 
 const URL_RE =
   /\b(?:https?:\/\/|www\.)[^\s<>"']+|\b(?:[a-z0-9-]+\.)+(?:com|id|net|org|xyz|top|click|me|ly|link|site|online|info|biz|shop|vip|icu|live|app|io|cc|tk|ml|ga|cf|gq|lol|rest|buzz|cyou|monster|sbs|cfd)\b(?:\/[^\s<>"']*)?/gi;
