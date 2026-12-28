@@ -93,8 +93,9 @@ Tempat melihat tiap aspek di Juknis:
 ## Cara kerja dan batasannya
 
 - Penilaian memakai aturan (regex dan pengecekan alamat) di `lib/analyze.ts`. Setiap aturan punya alasan yang ditampilkan ke pengguna.
+- Kata di pesan juga dibandingkan dengan 1.143 SMS berlabel memakai Naive Bayes (`lib/bayes.ts`). Kata yang berpengaruh ikut ditandai.
 - Hasil **bukan bukti**. "Belum ada pola yang cocok" tidak berarti aman, dan aplikasi menyatakannya di layar.
-- Pemeriksaan berbasis aturan berjalan di browser dan tidak mengirim apa pun.
+- Kedua pemeriksaan itu berjalan di browser dan tidak mengirim apa pun.
 - Fitur AI (Tanya AI dan Simulasi) mengirim teks ke [Groq](https://groq.com) **hanya setelah pengguna menekan tombol**, dan ini dijelaskan di layar. Nomor, angka panjang, dan email disamarkan di browser lalu disamarkan ulang di server (`lib/ai.ts`). Clarity tidak menyimpan teks atau percakapan.
 - Satu-satunya yang disimpan adalah pilihan tema terang atau gelap, di `localStorage` browser pengguna.
 - Tanpa kunci API, fitur AI tampil nonaktif dan fitur lain tetap jalan.
@@ -110,6 +111,7 @@ Tempat melihat tiap aspek di Juknis:
 | [Furniture Kit oleh Kenney](https://kenney.nl/assets/furniture-kit) | Model meja, rak, lampu, tanaman, radio (`public/models/kenney`) | CC0 |
 | [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans), [Kalam](https://fonts.google.com/specimen/Kalam) | Huruf utama dan tulisan tangan | SIL OFL |
 | [Groq API](https://groq.com), model `openai/gpt-oss-120b` | Pendapat kedua AI dan pemeran penipu di Simulasi | Layanan pihak ketiga |
+| [Set data SMS Rahmi & Wibisono (2016)](https://bit.ly/yw_sms_spam_indonesia) | Bobot kata di `lib/weights.ts`, turunan dari set data ini | CC BY-SA 4.0 |
 
 ## Dokumentasi teknis
 
@@ -128,7 +130,7 @@ cp .env.example .env.local
 ```bash
 pnpm install
 pnpm dev     # http://localhost:3000
-pnpm test    # 16 uji unit: aturan pendeteksi, peta, tata letak meja
+pnpm test    # 20 uji unit: aturan pendeteksi, peta, tata letak meja
 pnpm lint
 pnpm build && pnpm start   # versi produksi di http://localhost:3000
 ```

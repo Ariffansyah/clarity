@@ -2,6 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { analyze, checkLink } from "./analyze.ts";
+import { classify, tokens } from "./bayes.ts";
+import { WORDS } from "./weights.ts";
 
 const ids = (text: string, ctx: string[] = []) => analyze(text, ctx).flags.map((f) => f.id);
 
@@ -57,4 +59,38 @@ test("redaction masks contact data but keeps rupiah amounts", async () => {
   const r = redact("Hubungi +62 812-3456-7890 atau rina@contoh.id, kode 482913, gaji Rp150.000");
   assert.equal(r.text, "Hubungi [ANGKA] atau [EMAIL], kode [ANGKA], gaji Rp150.000");
   assert.equal(r.count, 3);
+});
+
+test("disguised spelling is read, and marks still point at the original text", () => {
+  const text = "Slmt! No anda M-dptkan hadiah, hub admin";
+  const r = analyze(text);
+  assert.ok(r.flags.some((f) => f.id === "hadiah"));
+  assert.ok(r.spans.some((s) => s.rule === "hadiah" && text.slice(s.start, s.end) === "dptkan hadiah"));
+  assert.ok(r.spans.some((s) => s.rule === "pindah" && text.slice(s.start, s.end) === "hub admin"));
+  assert.ok(!ids("Bank tdk pernah minta kode OTP").includes("kode"));
+});
+
+test("account numbers, phone credit, gambling, free-host sites", () => {
+  assert.ok(ids("Uangnya krm ke rek BRI 0021 0102 3456 509 an Budi").includes("rekening"));
+  assert.ok(ids("Tolong belikan mama pulsa 50 ribu").includes("pulsa"));
+  assert.ok(!ids("Isi ulang pulsa kamu sekarang di aplikasi").includes("pulsa"));
+  assert.ok(ids("Situs gacor, pasti maxwin").includes("judi"));
+  assert.ok(checkLink("www.info-hadiah.blogspot.com").weight > 0);
+  assert.equal(checkLink("blogspot.com").weight, 0);
+});
+
+test("the word classifier needs no numbers, ignores links, and survives odd words", () => {
+  assert.ok(!Object.keys(WORDS).some((w) => /\d/.test(w)));
+  assert.deepEqual(tokens("cek www.pemenang.com 08123456789 ya").map((t) => t.word), ["cek", "ya"]);
+  assert.equal(classify("constructor toString __proto__", { prior: -1, words: { hadiah: 3 } }).score, -1);
+  assert.equal(classify("dapat HADIAH", { prior: -1, words: { hadiah: 3 } }).score, 2);
+});
+
+test("ordinary messages stay below the warning level", () => {
+  for (const t of [
+    "Besok rapat jam 9 di ruang 3, jangan lupa bawa laptop",
+    "Kak, total belanjanya Rp85.000 ya. Bisa transfer ke BCA 1234567890 a.n. Toko Sari",
+    "Selamat pagi Bapak/Ibu, undangan rapat wali murid hari Sabtu pukul 08.00 di aula sekolah. Terima kasih",
+    "Pendaftaran lomba dibuka sampai 15 Februari. Info lengkap hubungi panitia di 081234567890",
+  ]) assert.ok(analyze(t).level < 2, t);
 });

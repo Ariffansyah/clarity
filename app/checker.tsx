@@ -57,7 +57,7 @@ const SAMPLES = [
 const LEVELS = [
   {
     name: "Belum ada pola yang cocok",
-    note: "Aturan Clarity tidak menemukan ciri penipuan yang umum. Itu bukan jaminan aman, karena modus baru terus muncul. Kalau pesannya menyangkut uang atau akun, tetap pastikan lewat jalur resmi.",
+    note: "Clarity tidak menemukan ciri penipuan yang umum. Itu bukan jaminan aman, karena modus baru terus muncul. Kalau pesannya menyangkut uang atau akun, tetap pastikan lewat jalur resmi.",
     color: "var(--ink)",
   },
   {
@@ -67,7 +67,7 @@ const LEVELS = [
   },
   {
     name: "Waspada",
-    note: "Beberapa ciri penipuan muncul bersamaan. Jangan klik, bayar, atau kirim data apa pun sebelum kamu memastikannya lewat jalur resmi.",
+    note: "Ada ciri penipuan yang kuat, atau beberapa ciri sekaligus. Jangan klik, bayar, atau kirim data apa pun sebelum kamu memastikannya lewat jalur resmi.",
     color: "var(--warn)",
   },
   {
@@ -85,9 +85,12 @@ const STEPS = ["Membaca pola bahasa", "Memeriksa tautan", "Menyusun alasan"];
 const ACT: Record<string, string> = {
   kode: "kode",
   bayar: "transfer",
+  rekening: "transfer",
+  pulsa: "transfer",
   hadiah: "transfer",
   kerja: "transfer",
   untung: "transfer",
+  judi: "transfer",
   kenalan: "transfer",
   tautan: "tautan",
   file: "apk",
@@ -238,7 +241,7 @@ export default function Checker({ aiReady }: { aiReady: boolean }) {
           </div>
 
           <p className="max-w-xl text-sm leading-relaxed text-muted">
-            Diperiksa langsung di browsermu memakai aturan sederhana yang bisa dijelaskan. Tidak ada yang dikirim atau
+            Diperiksa langsung di browsermu memakai aturan dan perbandingan kata yang bisa dijelaskan. Tidak ada yang dikirim atau
             disimpan. Hasilnya membantu kamu menimbang, bukan bukti bahwa sesuatu pasti aman atau pasti penipuan.
           </p>
         </form>

@@ -1,5 +1,8 @@
 // Rule-based checker. Every flag carries a human reason, so results can be
 // explained instead of just scored. Runs fully in the browser.
+import { classify, type Weights } from "./bayes.ts";
+import { normalize } from "./spelling.ts";
+import { PRIOR, WORDS } from "./weights.ts";
 
 export type Span = { start: number; end: number; rule: string };
 export type Flag = { id: string; label: string; why: string; tip: string; weight: number; hits: string[] };
@@ -34,7 +37,7 @@ export const RULES: Rule[] = [
     why: "Kalau kamu tidak merasa ikut undian, kabar menang itu umpan. Pemenang undian resmi diumumkan di akun resmi penyelenggara, bukan lewat DM acak.",
     tip: "Cek pengumuman pemenang di akun atau situs resmi penyelenggara yang kamu cari sendiri.",
     weight: 2,
-    re: /\bselamat[,!.]?\s+(?:anda|kamu|kak)\b|\b(?:anda|kamu)\s+(?:terpilih|beruntung|memenangkan)\b|\bpemenang\b|\bmenang(?:kan)?\s+(?:hadiah|undian|giveaway)\b|\bgiveaway\b|\bundian\b|\bklaim\s+hadiah\b/gi,
+    re: /\bselamat[,!.]?\s+(?:anda|kamu|kak)\b|\b(?:anda|kamu)\s+(?:terpilih|beruntung|memenangkan)\b|\bpemenang\b|\bmenang(?:kan)?\s+(?:hadiah|undian|giveaway)\b|\bgiveaway\b|\bundian\b|\bklaim\s+hadiah\b|\b(?:dapat(?:kan)?|mendapat(?:kan)?|meraih|memperoleh)\s+(?:\S+\s+){0,2}?(?:hadiah|cek\s+tunai)\b/gi,
   },
   {
     id: "untung",
@@ -134,6 +137,30 @@ export const RULES: Rule[] = [
     re: /\b(?:pinjaman|pinjol|dana\s+tunai|kredit)\s+(?:cepat|kilat|instan|tanpa|mudah)\b|\bcair\s+(?:dalam|hari\s+ini|cepat|langsung|\d+\s*(?:menit|jam))\b|\btanpa\s+(?:agunan|jaminan|bi\s*checking|slik|survei|survey)\b|\bacc\s+(?:langsung|cepat|instan)\b|\blimit\s+(?:besar|hingga|sampai)\b|\bbunga\s+(?:rendah|0|nol)\b/gi,
   },
   {
+    id: "rekening",
+    label: "Memberi nomor rekening tujuan",
+    why: "Banyak penipuan langsung mengirim nomor rekening, seolah kamu memang sedang menunggu tagihan atau mau membayar. Orang yang kebetulan sedang bertransaksi bisa mengira itu pesan dari penjualnya.",
+    tip: "Jangan transfer ke rekening dari pesan yang tidak kamu tunggu. Tanyakan ke orangnya lewat nomor yang sudah kamu simpan.",
+    weight: 2,
+    re: /\brekening(?:nya)?\b[^!?\n]{0,40}?\d(?:[\s.-]?\d){5,}|\b(?:bri|bca|bni|mandiri|btn|bsi|danamon|cimb|permata|jago|seabank)\b[^!?\n]{0,30}?\d(?:[\s.-]?\d){7,}/gi,
+  },
+  {
+    id: "pulsa",
+    label: "Minta dikirimi pulsa",
+    why: "Pulsa sulit dilacak dan tidak bisa ditarik lagi, jadi penipu sering memintanya sambil mengaku sebagai keluarga atau teman yang memakai nomor orang lain.",
+    tip: "Telepon orangnya di nomor lama sebelum mengirim pulsa.",
+    weight: 2,
+    re: /\b(?:be?li(?:kan|in)|isi(?:kan|in)|kirim(?:kan|in)?|minta|tolong|pinjam)\b[^.!?\n]{0,25}?\bpulsa\b/gi,
+  },
+  {
+    id: "judi",
+    label: "Tawaran judi atau angka jitu",
+    why: "Tidak ada yang bisa menjamin angka keluar atau mesin slot menang. Kamu diminta membayar mahar atau deposit, dan uang itu tidak kembali.",
+    tip: "Abaikan dan blokir pengirimnya. Jangan bayar mahar atau deposit apa pun.",
+    weight: 2,
+    re: /\btogel\b|\bangka\s+(?:jitu|gaib|main)\b|\b(?:slot|situs)\s+gacor\b|\bmaxwin\b|\bjudi\s+online\b/gi,
+  },
+  {
     id: "rahasia",
     label: "Minta dirahasiakan",
     why: "Penipu ingin kamu tidak sempat bertanya ke orang lain, karena satu pertanyaan ke teman sering cukup untuk membongkar tipuannya.",
@@ -190,6 +217,17 @@ const LINK_FLAG = {
   tip: "Jangan buka tautannya. Ketik sendiri alamat situs resminya, atau buka aplikasinya langsung.",
 };
 
+const WORD_FLAG = {
+  id: "kata",
+  label: "Kata-katanya mirip pesan penipuan",
+  why: "Clarity membandingkan kata di pesan ini dengan 1.143 SMS yang sudah dilabeli. Kata yang ditandai jauh lebih sering muncul di pesan penipuan daripada di pesan biasa.",
+  tip: "Jangan langsung menanggapi. Pastikan dulu lewat nomor atau aplikasi resmi yang kamu cari sendiri.",
+};
+
+// Set on the 2016 SMS before any newer message was collected. Below LIKELY the words alone are only a light sign.
+const LIKELY = 2;
+const MAX_WORDS = 5;
+
 // A request preceded by "jangan" or "tidak pernah" is a warning, not a request.
 const NEGATED = /(?:jangan|tidak\s+pernah|bukan|never)\s+$/i;
 
@@ -197,6 +235,7 @@ const URL_RE =
   /\b(?:https?:\/\/|www\.)[^\s<>"']+|\b(?:[a-z0-9-]+\.)+(?:com|id|net|org|xyz|top|click|me|ly|link|site|online|info|biz|shop|vip|icu|live|app|io|cc|tk|ml|ga|cf|gq|lol|rest|buzz|cyou|monster|sbs|cfd)\b(?:\/[^\s<>"']*)?/gi;
 
 const SHORTENERS = new Set(["bit.ly", "s.id", "tinyurl.com", "cutt.ly", "t.ly", "shorturl.at", "is.gd", "rebrand.ly", "ow.ly", "rb.gy"]);
+const FREE_HOSTS = ["blogspot.com", "jimdo.com", "webs.com", "webnode.com", "wordpress.com", "weebly.com", "wixsite.com", "blogspot.co.id"];
 const CHEAP_TLDS = new Set(["xyz", "top", "click", "icu", "buzz", "vip", "tk", "ml", "ga", "cf", "gq", "lol", "rest", "cyou", "monster", "sbs", "cfd"]);
 
 // hand-picked brand list, grows by adding a line. A real allowlist service would scale further.
@@ -246,6 +285,7 @@ export function checkLink(raw: string): { report: LinkReport; weight: number } {
   if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) note(3, "Memakai angka IP, bukan nama situs. Situs resmi hampir tidak pernah begini.");
   if (host.includes("xn--")) note(3, "Memakai huruf non-Latin yang bisa menyamar jadi huruf biasa (xn--).");
   if (CHEAP_TLDS.has(tld)) note(2, `Akhiran .${tld} murah dan sering dipakai untuk situs sekali pakai.`);
+  if (FREE_HOSTS.some((h) => host.endsWith(`.${h}`))) note(2, "Dibuat di layanan situs gratis. Perusahaan resmi memakai alamat miliknya sendiri.");
   for (const b of BRANDS) {
     const mentions = tokens.some((t) => b.keys.some((k) => t === k || (k.length >= 5 && t.startsWith(k))));
     const isOfficial = b.official.some((o) => host === o || host.endsWith(`.${o}`));
@@ -266,7 +306,7 @@ export function levelFor(score: number): Level {
   return 0;
 }
 
-export function analyze(text: string, context: string[] = []): Result {
+export function analyze(text: string, context: string[] = [], weights: Weights = { prior: PRIOR, words: WORDS }): Result {
   const input = text.slice(0, MAX_LENGTH);
   const spans: Span[] = [];
   const hits = new Map<string, string[]>();
@@ -275,12 +315,14 @@ export function analyze(text: string, context: string[] = []): Result {
     hits.set(rule, [...(hits.get(rule) ?? []), input.slice(start, end)]);
   };
 
+  const spelled = normalize(input);
   for (const r of RULES) {
     if (!r.re) continue;
-    for (const m of input.matchAll(r.re)) {
+    for (const m of spelled.text.matchAll(r.re)) {
       const i = m.index;
-      if (NEGATED.test(input.slice(Math.max(0, i - 16), i))) continue;
-      hit(r.id, i, i + m[0].length);
+      if (NEGATED.test(spelled.text.slice(Math.max(0, i - 16), i))) continue;
+      const { start, end } = spelled.origin(i, i + m[0].length);
+      hit(r.id, start, end);
     }
   }
 
@@ -308,6 +350,13 @@ export function analyze(text: string, context: string[] = []): Result {
     flags.push({ ...LINK_FLAG, weight: linkWeight, hits: links.filter((l) => l.issues.length).map((l) => l.host) });
   }
   flags.sort((a, b) => b.weight - a.weight);
+  // Added after sorting: a concrete reason tells the reader more than similar words do.
+  const { score: odds, evidence } = classify(input, weights);
+  if (odds > 0 && evidence.length > 0) {
+    const strongest = new Set([...new Set(evidence.map((e) => e.word))].slice(0, MAX_WORDS));
+    for (const e of evidence) if (strongest.has(e.word)) hit(WORD_FLAG.id, e.start, e.end);
+    flags.push({ ...WORD_FLAG, weight: odds > LIKELY ? 3 : 1, hits: [...new Set(hits.get(WORD_FLAG.id))] });
+  }
 
   const score = flags.reduce((sum, f) => sum + f.weight, 0);
   return { score, level: levelFor(score), flags, spans, links };
@@ -316,5 +365,6 @@ export function analyze(text: string, context: string[] = []): Result {
 export const RULE_LABELS: Record<string, string> = Object.fromEntries([
   ...RULES.map((r) => [r.id, r.label]),
   [LINK_FLAG.id, LINK_FLAG.label],
+  [WORD_FLAG.id, WORD_FLAG.label],
 ]);
 export const RULE_WEIGHTS: Record<string, number> = Object.fromEntries([...RULES.map((r) => [r.id, r.weight]), [LINK_FLAG.id, 3]]);
