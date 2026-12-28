@@ -34,8 +34,9 @@ export default function AIOpinionCard({ text, ruleLevel, ready }: { text: string
   if (state.s === "done") {
     const r = state.r;
     const lower = sent.text.toLowerCase();
-    const spans: Span[] = r.tanda
-      .filter((t) => t.kutipan)
+    // The server blanks a quote it can't find in the text, and a reason without its quote can't be checked.
+    const tanda = r.tanda.filter((t) => t.kutipan);
+    const spans: Span[] = tanda
       .map((t) => {
         const start = lower.indexOf(t.kutipan.toLowerCase());
         return { start, end: start + t.kutipan.length, rule: "ai" };
@@ -64,11 +65,11 @@ export default function AIOpinionCard({ text, ruleLevel, ready }: { text: string
             <Marked text={sent.text} spans={spans} />
           </p>
         )}
-        {r.tanda.length > 0 && (
+        {tanda.length > 0 && (
           <ul className="mt-4 space-y-2.5">
-            {r.tanda.map((t, i) => (
+            {tanda.map((t, i) => (
               <li key={i} className="leading-relaxed">
-                {t.kutipan && <span className="font-bold">“{t.kutipan}” </span>}
+                <span className="font-bold">“{t.kutipan}” </span>
                 {t.alasan}
               </li>
             ))}
