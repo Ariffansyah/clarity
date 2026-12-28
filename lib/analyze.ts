@@ -224,7 +224,7 @@ const WORD_FLAG = {
   tip: "Jangan langsung menanggapi. Pastikan dulu lewat nomor atau aplikasi resmi yang kamu cari sendiri.",
 };
 
-// Set on the 2016 SMS before any newer message was collected. Below LIKELY the words alone are only a light sign.
+// Set on the 2016 SMS only; the 19 newer messages collected by then were not used. Below LIKELY the words alone are only a light sign.
 const LIKELY = 2;
 const MAX_WORDS = 5;
 
