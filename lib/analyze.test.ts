@@ -103,6 +103,31 @@ test("account numbers, phone credit, gambling, free-host sites", () => {
   assert.equal(checkLink("blogspot.com").weight, 0);
 });
 
+test("scams that slipped past Clarity 2.1", () => {
+  for (const t of [
+    "Bonus saldo Rp2.750.000 telah dikirim ke akun kamu. Mulai bermain sekarang di ln.run/abc12",
+    "Kerja paruh waktu, cukup menyelesaikan misi ringan, penghasilan Rp300.000 sehari",
+    "Ada perubahan tarif transfer menjadi Rp150.000 per bulan. Perubahan tarif transaksi berlaku malam ini, segera isi formulir",
+    "Kak, paketnya hilang di gudang. Kami beri ganti rugi, hubungi admin ya",
+    "Cek status bansos di kemensos-bantuan.com",
+    "Hari ini kami putuskan aliran listrik rumah Anda. Segera hubungi petugas",
+  ]) assert.ok(analyze(t).level >= 2, t);
+  assert.equal(checkLink("https://www.posindonesia.co.id/id/tracking").weight, 0);
+});
+
+test("digits and apostrophes inside a word do not hide it", () => {
+  const text = "Sela'mat Anda dapat H4diah";
+  const r = analyze(text);
+  assert.deepEqual(r.spans.filter((s) => s.rule === "hadiah").map((s) => text.slice(s.start, s.end)), ["Sela'mat Anda", "dapat H4diah"]);
+  assert.ok(!ids("Jum'at jam 10 di gedung A3").length);
+});
+
+test("a repeated phrase counts once, two different phrases count for one more", () => {
+  const weight = (t: string) => analyze(t).flags.find((f) => f.id === "judi")?.weight;
+  assert.equal(weight("saldo gratis, SALDO GRATIS"), 2);
+  assert.equal(weight("saldo gratis, situs gacor"), 3);
+});
+
 test("the word classifier needs no numbers, ignores links, and survives odd words", () => {
   assert.ok(!Object.keys(WORDS).some((w) => /\d/.test(w)));
   assert.deepEqual(tokens("cek www.pemenang.com 08123456789 ya").map((t) => t.word), ["cek", "ya"]);
@@ -116,5 +141,11 @@ test("ordinary messages stay below the warning level", () => {
     "Kak, total belanjanya Rp85.000 ya. Bisa transfer ke BCA 1234567890 a.n. Toko Sari",
     "Selamat pagi Bapak/Ibu, undangan rapat wali murid hari Sabtu pukul 08.00 di aula sekolah. Terima kasih",
     "Pendaftaran lomba dibuka sampai 15 Februari. Info lengkap hubungi panitia di 081234567890",
+    "Info: mulai 1 Januari terdapat penyesuaian tarif transfer antarbank menjadi Rp2.500. Info lengkap di aplikasi",
+    "Halo, kurir akan segera mengirimkan paket Anda. Lacak di https://bit.ly/abc",
+    "Maaf kak barangnya retur aja kalau kekecilan, nanti aku kirim yang baru",
+    "Poin membership kamu akan hangus 31 Desember, tukar di kasir ya",
+    "Dokumen laporan sudah di drive, mohon diunduh sebelum rapat",
+    "Kami putuskan rapatnya pindah ke hari Kamis",
   ]) assert.ok(analyze(t).level < 2, t);
 });

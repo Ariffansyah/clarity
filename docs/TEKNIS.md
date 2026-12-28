@@ -69,11 +69,11 @@ public/models/kenney/   model 3D meja (CC0, lisensi di folder yang sama)
 Semua dipanggil dari `lib/analyze.ts` dan berjalan di browser. Tidak ada yang dikirim ke mana pun.
 
 1. **Teks dipotong** ke 5.000 karakter (`MAX_LENGTH`), lalu singkatan dan ejaan yang disamarkan dirapikan oleh
-   `normalize()`, misalnya "slmt" menjadi "selamat". Tanda tetap menunjuk ke tulisan aslinya.
+   `normalize()`, misalnya "slmt" dan "sela'mat" menjadi "selamat". Tanda tetap menunjuk ke tulisan aslinya.
 2. **Setiap aturan di `RULES` dicocokkan** dengan regex-nya. Aturan punya `id`, `label`, `why` (alasan yang ditampilkan),
-   `tip` (langkah aman), dan `weight` 1 sampai 3.
-3. **Kalimat peringatan tidak dihitung.** Kalau 16 karakter sebelum kecocokan berisi "jangan", "tidak pernah", "bukan",
-   atau "never", kecocokan dilewati. Jadi "jangan berikan OTP ke siapa pun" tidak dianggap meminta OTP.
+   `tip` (langkah aman), dan `weight` 1 sampai 3. Aturan dengan `stacks` ditambah 1 kalau dua frasa berbeda cocok.
+3. **Kalimat peringatan tidak dihitung.** Kalau tepat sebelum kecocokan ada "jangan", "tidak pernah", "bukan",
+   atau "never" (boleh diikuti "berikan" atau "bagikan"), kecocokan dilewati. Jadi "jangan berikan OTP ke siapa pun" tidak dianggap meminta OTP.
 4. **Konteks dari pengguna ikut dihitung.** Pilihan seperti "Pengirimnya tidak kukenal" (`CONTEXT`) menyalakan aturan
    yang sama walau teksnya tidak cocok, dan tidak pernah dihitung dua kali.
 5. **Setiap tautan diperiksa** oleh `checkLink()`:
@@ -210,14 +210,14 @@ menghormati pengaturan `prefers-reduced-motion`.
 ## Pengujian
 
 ```bash
-pnpm test   # 21 uji, berjalan di Node 22.18+ tanpa langkah build
+pnpm test   # 24 uji, berjalan di Node 22.18+ tanpa langkah build
 pnpm lint
 pnpm build
 ```
 
 | File | Yang diuji |
 | --- | --- |
-| `lib/analyze.test.ts` | Pesan phishing masuk tingkat tertinggi, kalimat peringatan tidak dianggap permintaan, konteks tidak dihitung dua kali, pengecekan tautan, lowongan dan pinjol, modus baru (berbagi layar, salah transfer, QRIS, kabar darurat), penyamaran data, ejaan yang disamarkan, pembanding kata, pesan biasa tidak diberi peringatan |
+| `lib/analyze.test.ts` | Pesan phishing masuk tingkat tertinggi, kalimat peringatan tidak dianggap permintaan, konteks tidak dihitung dua kali, pengecekan tautan, lowongan dan pinjol, modus baru (berbagi layar, salah transfer, QRIS, kabar darurat), penipuan yang lolos dari Clarity 2.1, penyamaran data, ejaan yang disamarkan, pembanding kata, pesan biasa tidak diberi peringatan |
 | `lib/peta.test.ts` | Pemetaan tanda ke bagian peta dan urutannya, serta setiap aturan (kecuali "pengirim asing") punya tempat di peta |
 | `lib/desk.test.ts` | Rute ke berkas, posisi pop-up di layar, easing, jadwal hape |
 

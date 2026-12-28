@@ -47,6 +47,16 @@ const FORMS: Record<string, string> = Object.fromEntries(
     }),
 );
 
+// Words scammers disguise with digits ("p1njaman") or apostrophes ("sela'mat") to get past filters.
+const DISGUISED = new Set("selamat hadiah pinjaman dana tanpa saldo bonus slot gacor judi undian pemenang menang rekening transfer pulsa klik mendapatkan dapatkan".split(" "));
+const DIGITS: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s" };
+
+function plain(word: string): string | undefined {
+  if (Object.hasOwn(FORMS, word)) return FORMS[word];
+  const bare = word.replace(/['’`]/g, "").replace(/[01345]/g, (d) => DIGITS[d]);
+  return bare !== word && DISGUISED.has(bare) ? bare : undefined;
+}
+
 /** Spells short forms out. `origin(start, end)` maps a range of the new text back to the original. */
 export function normalize(text: string) {
   let out = "";
@@ -60,12 +70,12 @@ export function normalize(text: string) {
       to.push(pos + 1);
     }
   };
-  for (const m of text.matchAll(/[\p{L}\p{N}_]+/gu)) {
-    const word = m[0].toLowerCase();
-    if (!Object.hasOwn(FORMS, word)) continue;
+  for (const m of text.matchAll(/[\p{L}\p{N}_]+(?:['’`][\p{L}\p{N}_]+)*/gu)) {
+    const word = plain(m[0].toLowerCase());
+    if (!word) continue;
     keep(m.index);
     const end = m.index + m[0].length;
-    for (const c of FORMS[word]) {
+    for (const c of word) {
       out += c;
       from.push(m.index);
       to.push(end);

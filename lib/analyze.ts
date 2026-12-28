@@ -10,7 +10,8 @@ export type LinkReport = { url: string; host: string; issues: string[] };
 export type Level = 0 | 1 | 2 | 3;
 export type Result = { score: number; level: Level; flags: Flag[]; spans: Span[]; links: LinkReport[] };
 
-type Rule = { id: string; label: string; why: string; tip: string; weight: number; re?: RegExp };
+// stacks: two different phrases of this trick in one message are rarely a coincidence, so they count for one more.
+type Rule = { id: string; label: string; why: string; tip: string; weight: number; re?: RegExp; stacks?: boolean };
 
 export const MAX_LENGTH = 5000;
 
@@ -37,7 +38,7 @@ export const RULES: Rule[] = [
     why: "Kalau kamu tidak merasa ikut undian, kabar menang itu umpan. Pemenang undian resmi diumumkan di akun resmi penyelenggara, bukan lewat DM acak.",
     tip: "Cek pengumuman pemenang di akun atau situs resmi penyelenggara yang kamu cari sendiri.",
     weight: 2,
-    re: /\bselamat[,!.]?\s+(?:anda|kamu|kak)\b|\b(?:anda|kamu)\s+(?:terpilih|beruntung|memenangkan)\b|\bpemenang\b|\bmenang(?:kan)?\s+(?:hadiah|undian|giveaway)\b|\bgiveaway\b|\bundian\b|\bklaim\s+hadiah\b|\b(?:dapat(?:kan)?|mendapat(?:kan)?|meraih|memperoleh)\s+(?:\S+\s+){0,2}?(?:hadiah|cek\s+tunai)\b/gi,
+    re: /\bselamat[,!.]?\s+(?:anda|kamu|kak)\b(?!\s+(?:telah\s+)?(?:terdaftar|mendapat(?:kan)?\s+(?:tambahan\s+)?\d+\s+(?:poin|kupon)))|\b(?:anda|kamu)\s+(?:terpilih|beruntung|memenangkan)\b|\bpemenang\b|\bmenang(?:kan)?\s+(?:hadiah|undian|giveaway)\b|\bgiveaway\b|\bundian\b|\bklaim\s+hadiah\b|\b(?:dapat(?:kan)?|mendapat(?:kan)?|meraih|memperoleh)\s+(?:\S+\s+){0,2}?(?:hadiah|cek\s+tunai)\b|\b(?:pengguna|pelanggan|nasabah|peserta)\s+(?:yang\s+)?(?:sudah\s+)?(?:beruntung|terpilih)\b|\b(?:mendapat(?:kan)?|terima|menerima)\s+(?:\S+\s+){0,2}?(?:apresiasi|penghargaan)\b|\bpoin\b[^!?\n]{0,60}?\b(?:habis|kedaluwarsa|kadaluarsa)\b/gi,
   },
   {
     id: "untung",
@@ -53,7 +54,8 @@ export const RULES: Rule[] = [
     why: "Bayaran besar untuk tugas sepele adalah pola penipuan tugas: awalnya kamu dibayar kecil supaya percaya, lalu diminta deposit untuk tugas berikutnya.",
     tip: "Cari nama perusahaannya di situs karier resmi. Lowongan asli tidak meminta deposit atau biaya apa pun.",
     weight: 2,
-    re: /\bkerja\s+(?:dari\s+rumah|sampingan|online|paruh\s+waktu)\b|\bpart\s*-?time\b|\btugas\s+(?:harian|mudah|sederhana|ringan)\b|\b(?:like|follow)\s+(?:dan|&)\s+(?:subscribe|follow|like)\b|\b(?:gaji|komisi|bayaran|penghasilan)\s+(?:rp\s*)?[\d.,]+\s*(?:rb|ribu|k|jt|juta)?\s*(?:per|\/)\s*(?:hari|tugas|jam|like)\b|\btanpa\s+(?:pengalaman|interview|wawancara)\b|\blangsung\s+(?:diterima|kerja|gajian)\b/gi,
+    stacks: true,
+    re: /\bkerja\s+(?:dari\s+rumah|sampingan|online|paruh\s+waktu)\b|\bpart\s*-?time\b|\btugas\s+(?:harian|mudah|sederhana|ringan)\b|\b(?:like|follow)\s+(?:dan|&)\s+(?:subscribe|follow|like)\b|\b(?:gaji|komisi|bayaran|penghasilan)\s+(?:rp\s*)?[\d.,]+\s*(?:rb|ribu|k|jt|juta)?\s*(?:per|\/)\s*(?:hari|tugas|jam|like)\b|\btanpa\s+(?:pengalaman|interview|wawancara)\b|\blangsung\s+(?:diterima|kerja|gajian)\b|\bparuh\s+waktu\b|\bplatform\s+kerja\b|\bkerja(?:an)?\s+tanpa\s+modal\b|\bgaji\s+(?:setiap|tiap|per)\s*hari\b|\b(?:menghasilkan|dibayar|penghasilan|gaji)\b[^!?\n]{0,30}?\brp[^!?\n]{0,25}?\b(?:sehari|per\s*hari|setiap\s+hari)\b|\b(?:menyelesaikan|mengerjakan)\s+misi\b|\bbanyak\s+freelance\b|\bsurat\s+panggilan\s+(?:\S+\s+){0,2}?(?:kerja|karyawan|interview|tes)\b|\btidak\s+ada\s+pengalaman\b/gi,
   },
   {
     id: "data",
@@ -61,7 +63,8 @@ export const RULES: Rule[] = [
     why: "Foto KTP, selfie dengan KTP, dan nama ibu kandung bisa dipakai untuk mengajukan pinjaman atau membobol akun atas namamu.",
     tip: "Jangan kirim KTP, selfie, atau data kartu lewat chat. Kalau memang perlu, lakukan di aplikasi atau kantor resminya.",
     weight: 2,
-    re: /\bfoto\s+(?:ktp|kk|kartu)\b|\bselfie\b|\bnomor\s+(?:ktp|nik|kartu|rekening|kk)\b|\bnik\b|\bnama\s+ibu\s+kandung\b|\bdata\s+(?:diri|pribadi)\b|\bmasa\s+berlaku\s+kartu\b|\bcvv\b/gi,
+    stacks: true,
+    re: /\bfoto\s+(?:ktp|kk|kartu)\b|\bselfie\b|\bnomor\s+(?:ktp|nik|kartu|rekening|kk)\b|\bnik\b|\bnama\s+ibu\s+kandung\b|\bdata\s+(?:diri|pribadi)\b|\bmasa\s+berlaku\s+kartu\b|\bcvv\b|\bverifikasi\s+(?:data|pengguna)\b|\b(?:foto|scan)\b[^.!?\n]{0,30}?\b(?:ktp|kartu\s+(?:atm|keluarga|tanda\s+penduduk)|buku\s+tabungan)\b|\bbuku\s+tabungan\b/gi,
   },
   {
     id: "pindah",
@@ -77,7 +80,7 @@ export const RULES: Rule[] = [
     why: "Nama lembaga gampang dicatut. Yang penting bukan nama pengirimnya, tapi apakah kamu bisa memastikannya lewat nomor atau aplikasi resmi.",
     tip: "Hubungi lembaganya lewat nomor di situs resmi atau di balik kartu ATM, bukan kontak yang ada di pesan ini.",
     weight: 1,
-    re: /\bpihak\s+(?:bank|resmi|kepolisian|kurir)\b|\bcustomer\s+service\b|\b(?:cs|admin)\s+resmi\b|\bnasabah\s+yth\b|\bpetugas\s+(?:bank|kurir|pajak)\b|\b(?:ojk|polri|kepolisian|bea\s+cukai|kantor\s+pajak)\b|\btim\s+(?:keamanan|verifikasi)\b/gi,
+    re: /\bpihak\s+(?:bank|resmi|kepolisian|kurir)\b|\bcustomer\s+service\b|\b(?:cs|admin)\s+resmi\b|\bnasabah\s+yth\b|\bpetugas\s+(?:bank|kurir|pajak)\b|\b(?:ojk|polri|kepolisian|bea\s+cukai|kantor\s+pajak)\b|\btim\s+(?:keamanan|verifikasi)\b|\b(?:dirjen|direktorat\s+jend[ae]?ral)\s+pajak\b|\b(?:kantor|layanan|pihak)\s+(?:id\.?\s+)?(?:telegram|whatsapp|shopee|tokopedia|lazada)\b/gi,
   },
   {
     id: "kenalan",
@@ -154,11 +157,30 @@ export const RULES: Rule[] = [
   },
   {
     id: "judi",
-    label: "Tawaran judi atau angka jitu",
-    why: "Tidak ada yang bisa menjamin angka keluar atau mesin slot menang. Kamu diminta membayar mahar atau deposit, dan uang itu tidak kembali.",
-    tip: "Abaikan dan blokir pengirimnya. Jangan bayar mahar atau deposit apa pun.",
+    label: "Umpan judi atau saldo gratis",
+    why: "Saldo gratis, bonus, dan angka jitu dipakai supaya kamu mendaftar dan mulai menyetor. Tidak ada yang bisa menjamin menang, dan saldonya biasanya tidak bisa ditarik.",
+    tip: "Abaikan dan blokir pengirimnya. Jangan mendaftar, menyetor, atau membayar mahar apa pun.",
     weight: 2,
-    re: /\btogel\b|\bangka\s+(?:jitu|gaib|main)\b|\b(?:slot|situs)\s+gacor\b|\bmaxwin\b|\bjudi\s+online\b/gi,
+    stacks: true,
+    re: /\btogel\b|\bangka\s+(?:jitu|gaib|main)\b|\b(?:slot|situs)\s+gacor\b|\bmaxwin\b|\bjudi\s+online\b|\b(?:gratis|bonus|klaim)\s+saldo\b|\bsaldo\s+gratis\b|\bsaldo\b[^!?\n]{0,25}?\brp\s*[\d.,]+\s+(?:telah|sudah)\s+(?:dikirim|masuk|ditambahkan)\b|\b(?:mulai|lanjutkan|melanjutkan)\s+bermain\b|\btarik\s+saldo\b|\btarik\s+tunai\s+ke\s+rekening\b|\bbonus\s+(?:isi\s+ulang|deposit|new\s+member|member\s+baru)\b|\bkomisi\s+refer+al\b/gi,
+  },
+  {
+    id: "paket",
+    label: "Masalah paket yang tidak kamu tunggu",
+    why: "Penipu mengaku sebagai kurir dan bilang paketmu hilang, dikembalikan, atau alamatnya salah. Setelah kamu menanggapi, kamu diminta mengisi data, membuka file, atau memindai QR.",
+    tip: "Cek nomor resinya di aplikasi tempat kamu belanja atau di situs resmi kurirnya, bukan lewat pesan ini.",
+    weight: 2,
+    stacks: true,
+    re: /\b(?:paket|barang|kiriman)(?:nya)?\b[^!?\n]{0,40}?\b(?:hilang|retur\w*|tertahan|ditahan)\b|\bganti\s+rugi\b|\balamat\b[^.!?\n]{0,25}?\b(?:kosong|tidak\s+(?:lengkap|valid|ditemukan))\b/gi,
+  },
+  {
+    id: "tarif",
+    label: "Kabar tarif bank berubah",
+    why: "Surat palsu tentang kenaikan biaya transfer dibuat supaya kamu panik dan mengisi formulir penolakan. Formulir itu mencuri data kartu dan kode OTP.",
+    tip: "Abaikan formulir atau tautannya. Tanyakan tarifnya ke bank lewat nomor di balik kartu ATM.",
+    weight: 2,
+    stacks: true,
+    re: /\b(?:perubahan|mengubah|merubah|ubah|kenaikan|penyesuaian)\s+(?:\S+\s+){0,2}?tarif\s+(?:\S+\s+){0,2}?(?:transfer|transaksi)\b/gi,
   },
   {
     id: "rahasia",
@@ -174,7 +196,7 @@ export const RULES: Rule[] = [
     why: "Rasa takut membuat orang bertindak tanpa berpikir. Lembaga resmi memakai surat dan prosedur yang jelas, bukan ancaman lewat chat.",
     tip: "Tenang dulu. Cek status akunmu langsung di aplikasi resminya, bukan lewat tautan di pesan.",
     weight: 2,
-    re: /\bakan\s+(?:diblokir|dinonaktifkan|dihapus|ditutup|dilaporkan|ditangkap|disebar(?:kan)?|dibekukan)\b|\b(?:diblokir|dibekukan|ditangguhkan)\s+(?:permanen|sementara)\b|\bdiproses\s+(?:secara\s+)?hukum\b|\bdenda\b|\bsebar(?:kan)?\s+(?:foto|video|data)\b|\bpenjara\b/gi,
+    re: /\bakan\s+(?:segera\s+)?(?:diblokir|dinonaktifkan|dihapus|ditutup|dilaporkan|ditangkap|disebar(?:kan)?|dibekukan)\b|\b(?:diblokir|dibekukan|ditangguhkan)\s+(?:permanen|sementara)\b|\bdiproses\s+(?:secara\s+)?hukum\b|\bdenda\b|\bsebar(?:kan)?\s+(?:foto|video|data)\b|\bpenjara\b|\b(?:akan|kami)\s+(?:kami\s+)?(?:di)?(?:putus|cabut)(?:kan)?\s+(?:saluran|aliran|sambungan|jaringan|listrik|layanan)\b/gi,
   },
   {
     id: "buru",
@@ -182,7 +204,7 @@ export const RULES: Rule[] = [
     why: "Tenggat mepet dibuat supaya kamu tidak sempat mengecek. Urusan yang sah tetap bisa diselesaikan walau kamu menunda sebentar untuk memastikan.",
     tip: "Tunda dulu. Sepuluh menit untuk mengecek tidak akan merugikanmu kalau urusannya memang asli.",
     weight: 1,
-    re: /\bsegera\b|\bsekarang\s+juga\b|\bhari\s+ini\s+juga\b|\bsecepatnya\b|\bburuan\b|\bbatas\s+(?:waktu|klaim)\b|\bdalam\s+\d+\s*(?:menit|jam)\b|\b(?:kuota|slot|kesempatan)\s+(?:terbatas|tinggal)\b|\bhanya\s+hari\s+ini\b|\bhangus\b/gi,
+    re: /(?<!\bakan\s+)\bsegera\b|\bsekarang\s+juga\b|\bhari\s+ini\s+juga\b|\bsecepatnya\b|\bburuan\b|\bbatas\s+(?:waktu|klaim)\b|\bdalam\s+\d+\s*(?:menit|jam)\b|\b(?:kuota|slot|kesempatan)\s+(?:terbatas|tinggal)\b|\bhanya\s+hari\s+ini\b|\bhangus\b/gi,
   },
   // Only raised by the user's own answers, not by text.
   {
@@ -230,12 +252,12 @@ const MAX_WORDS = 5;
 
 // A request preceded by "jangan" or "tidak pernah" is a warning, not a request.
 // Plain "tidak" and "tanpa" are left out: "kalau tidak kirim kode, akun hangus" is a threat.
-const NEGATED = /\b(?:jangan|tidak\s+pernah|bukan|never)\s+$/i;
+const NEGATED = /\b(?:jangan|tidak\s+pernah|bukan|never)\s+(?:(?:mem)?(?:berikan|bagikan)\s+)?$/i;
 
 const URL_RE =
-  /\b(?:https?:\/\/|www\.)[^\s<>"']+|\b(?:[a-z0-9-]+\.)+(?:com|id|net|org|xyz|top|click|me|ly|link|site|online|info|biz|shop|vip|icu|live|app|io|cc|tk|ml|ga|cf|gq|lol|rest|buzz|cyou|monster|sbs|cfd)\b(?:\/[^\s<>"']*)?/gi;
+  /\b(?:https?:\/\/|www\.)[^\s<>"']+|\b(?:[a-z0-9-]+\.)+(?:com|id|net|org|xyz|top|click|me|ly|link|site|online|info|biz|shop|vip|icu|live|app|io|cc|tk|ml|ga|cf|gq|lol|rest|buzz|cyou|monster|sbs|cfd|run|fun|bet|win|asia)\b(?:\/[^\s<>"']*)?/gi;
 
-const SHORTENERS = new Set(["bit.ly", "s.id", "tinyurl.com", "cutt.ly", "t.ly", "shorturl.at", "is.gd", "rebrand.ly", "ow.ly", "rb.gy"]);
+const SHORTENERS = new Set(["bit.ly", "s.id", "tinyurl.com", "cutt.ly", "t.ly", "shorturl.at", "is.gd", "rebrand.ly", "ow.ly", "rb.gy", "ln.run", "lihi.cc", "url-shortener.me", "tiny.cc", "cutt.us", "gg.gg", "bitly.cx"]);
 const FREE_HOSTS = ["blogspot.com", "jimdo.com", "webs.com", "webnode.com", "wordpress.com", "weebly.com", "wixsite.com", "blogspot.co.id"];
 const CHEAP_TLDS = new Set(["xyz", "top", "click", "icu", "buzz", "vip", "tk", "ml", "ga", "cf", "gq", "lol", "rest", "cyou", "monster", "sbs", "cfd"]);
 
@@ -254,6 +276,8 @@ const BRANDS: { name: string; keys: string[]; official: string[] }[] = [
   { name: "OVO", keys: ["ovo"], official: ["ovo.id"] },
   { name: "J&T Express", keys: ["jnt", "jntexpress"], official: ["jet.co.id"] },
   { name: "JNE", keys: ["jne"], official: ["jne.co.id"] },
+  { name: "Pos Indonesia", keys: ["posindonesia"], official: ["posindonesia.co.id"] },
+  { name: "Kemensos", keys: ["kemensos", "bansos"], official: ["kemensos.go.id"] },
   { name: "OJK", keys: ["ojk"], official: ["ojk.go.id"] },
   { name: "DJP", keys: ["pajak", "djp"], official: ["pajak.go.id"] },
   { name: "Polri", keys: ["polri", "tilang", "etilang"], official: ["polri.go.id"] },
@@ -322,7 +346,7 @@ export function analyze(text: string, context: string[] = [], weights: Weights =
     if (!r.re) continue;
     for (const m of spelled.text.matchAll(r.re)) {
       const i = m.index;
-      if (NEGATED.test(spelled.text.slice(Math.max(0, i - 16), i))) continue;
+      if (NEGATED.test(spelled.text.slice(Math.max(0, i - 28), i))) continue;
       const { start, end } = spelled.origin(i, i + m[0].length);
       hit(r.id, start, end);
     }
@@ -340,14 +364,11 @@ export function analyze(text: string, context: string[] = [], weights: Weights =
     }
   }
 
-  const flags: Flag[] = RULES.filter((r) => hits.has(r.id) || context.includes(r.id)).map((r) => ({
-    id: r.id,
-    label: r.label,
-    why: r.why,
-    tip: r.tip,
-    weight: r.weight,
-    hits: [...new Set(hits.get(r.id) ?? [])],
-  }));
+  const flags: Flag[] = RULES.filter((r) => hits.has(r.id) || context.includes(r.id)).map((r) => {
+    const found = [...new Set(hits.get(r.id) ?? [])];
+    const stacked = r.stacks && new Set(found.map((h) => h.toLowerCase())).size > 1;
+    return { id: r.id, label: r.label, why: r.why, tip: r.tip, weight: r.weight + (stacked ? 1 : 0), hits: found };
+  });
   if (linkWeight > 0) {
     flags.push({ ...LINK_FLAG, weight: linkWeight, hits: links.filter((l) => l.issues.length).map((l) => l.host) });
   }

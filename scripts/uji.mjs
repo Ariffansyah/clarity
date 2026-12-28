@@ -7,9 +7,8 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { analyze as analyze21 } from "../lib/analyze.ts";
 import { analyze } from "./versi1.mjs";
-import { analyze as analyzeLama2 } from "./versi2.mjs";
+import { analyze as analyzeLama2, analyze21 } from "./versi2.mjs";
 
 const Z = 1.959964;
 // Disisakan untuk aplikasi yang sedang tayang, karena kuncinya sama.

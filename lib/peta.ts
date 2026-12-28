@@ -22,7 +22,7 @@ export const STAGES: Stage[] = [
       { from: "Bu Ratna", text: "Mohon maaf sekali kak, tadi saya salah transfer Rp1.500.000 ke rekening kakak." },
     ],
     counter: "Tanya dirimu: aku pernah ikut, melamar, atau meminta ini? Kalau tidak, anggap tawarannya tidak pernah ada.",
-    rules: ["hadiah", "untung", "kerja", "pinjol", "judi", "salah", "darurat"],
+    rules: ["hadiah", "untung", "kerja", "pinjol", "judi", "paket", "salah", "darurat"],
   },
   {
     id: "kedok",
@@ -34,7 +34,7 @@ export const STAGES: Stage[] = [
       { from: "+62 813-xxxx-5521", text: "Hai, ini aku Dina. HP lamaku rusak jadi pakai nomor baru dulu ya." },
     ],
     counter: "Hubungi balik lewat jalur yang kamu cari sendiri: aplikasi resmi, nomor di balik kartu ATM, atau nomor lama temanmu.",
-    rules: ["resmi", "kenalan", "akun", "tautan"],
+    rules: ["resmi", "kenalan", "akun", "tarif", "tautan"],
   },
   {
     id: "desakan",

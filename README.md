@@ -87,7 +87,7 @@ Tempat melihat tiap aspek di Juknis:
 | Fungsionalitas | Tujuh halaman di tabel [Fitur](#fitur), semua bisa dibuka langsung lewat alamatnya. Tanpa kunci AI atau tanpa WebGL, fitur lain tetap jalan. |
 | Kesesuaian studi kasus | [Kenapa ini menjawab studi kasus](#kenapa-ini-menjawab-studi-kasus): Recognize, Learn, Act, ditambah Understand dan Prevent. |
 | UI/UX | Lihat [Tampilan](#tampilan). Bisa dipakai dari HP sampai desktop, tema terang dan gelap mengikuti sistem, animasi berkurang kalau `prefers-reduced-motion` aktif, dan setiap hasil diberi alasan, bukan sekadar skor. |
-| Kualitas kode | Konten dipisah dari tampilan di `lib/`, 21 uji unit (`pnpm test`), tanpa dependensi selain Next.js, React, dan three.js. Struktur dan cara menambah konten ada di [dokumentasi teknis](docs/TEKNIS.md). |
+| Kualitas kode | Konten dipisah dari tampilan di `lib/`, 24 uji unit (`pnpm test`), tanpa dependensi selain Next.js, React, dan three.js. Struktur dan cara menambah konten ada di [dokumentasi teknis](docs/TEKNIS.md). |
 | Dokumentasi | README ini dan [docs/TEKNIS.md](docs/TEKNIS.md): arsitektur, cara penilaian pesan, kontrak API, keamanan, pengujian, dan keputusan desain. |
 
 ## Cara kerja dan batasannya
@@ -131,7 +131,7 @@ cp .env.example .env.local
 ```bash
 pnpm install
 pnpm dev     # http://localhost:3000
-pnpm test    # 21 uji unit: aturan pendeteksi, peta, tata letak meja
+pnpm test    # 24 uji unit: aturan pendeteksi, peta, tata letak meja
 pnpm lint
 pnpm build && pnpm start   # versi produksi di http://localhost:3000
 ```

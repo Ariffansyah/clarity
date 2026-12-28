@@ -1,5 +1,5 @@
 // Pakai: node --no-warnings --experimental-transform-types scripts/clarity2.mjs <dataset_sms_spam_v1.csv> <uji-tambahan.csv> [--tulis]
-// Menguji Clarity 2.1 dengan validasi silang. Dengan --tulis, bobot dari seluruh data disimpan ke lib/weights.ts.
+// Menguji Clarity 2.2 dengan validasi silang. Dengan --tulis, bobot dari seluruh data disimpan ke lib/weights.ts.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { analyze } from "../lib/analyze.ts";
@@ -45,7 +45,7 @@ function utama(berkasPertama, berkasTambahan, tulis) {
   const hasil = contoh.map((c, i) => ({ ...c, ...analyze(c.teks, [], bobot[lipat[i]]) }));
   for (const [k, nama] of ["data pertama", "data tambahan"].entries()) {
     const bagian = hasil.filter((h) => h.sumber === k);
-    cetak(`Clarity 2.1, tingkat 2+, ${nama} (validasi silang)`, ukur(bagian.map((h) => h.level >= 2), bagian.map((h) => h.label)));
+    cetak(`Clarity 2.2, tingkat 2+, ${nama} (validasi silang)`, ukur(bagian.map((h) => h.level >= 2), bagian.map((h) => h.label)));
   }
   const kena = hasil.filter((h) => h.level >= 2 && h.penipuan);
   console.log(`\n${kena.filter((h) => h.flags.some((f) => f.id !== "kata")).length} dari ${kena.length} penipuan yang tertangkap punya alasan selain kemiripan kata`);
