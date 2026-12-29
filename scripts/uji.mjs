@@ -123,7 +123,7 @@ export function cetakBanding(pasangan, label) {
 
 const sandi = (teks) => createHash("sha256").update(teks).digest("hex");
 
-async function tanyaModel(data, berkasHasil, sudah) {
+export async function tanyaModel(data, berkasHasil, sudah) {
   const akar = new URL("../", import.meta.url);
   registerHooks({ resolve: (s, ctx, lanjut) => lanjut(s.startsWith("@/") ? new URL(`${s.slice(2)}.ts`, akar).href : s, ctx) });
   process.loadEnvFile(new URL(".env.local", akar));
